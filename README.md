@@ -15,7 +15,7 @@ In Xcode choose **File → Add Package Dependencies…**, paste
 https://github.com/oqtokit/oqto-swift
 ```
 
-choose **Up to Next Major Version** from `0.1.0`, and add the `Oqto` product to your app target.
+choose **Up to Next Major Version** from `0.1.1`, and add the `Oqto` product to your app target.
 Then add the **Push Notifications** capability (target → Signing & Capabilities).
 
 ## Use
@@ -31,11 +31,12 @@ struct MyApp: App {
     var body: some Scene { WindowGroup { ContentView() } }
 }
 
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
         Oqto.configure(apiKey: "pk_test_YOUR_PUBLISHABLE_KEY", baseURL: URL(string: "https://YOUR_OQTO_API")!)
 
         // People who already allowed notifications get a fresh token on every launch, with no prompt.
@@ -53,6 +54,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
         Oqto.registerDeviceToken(deviceToken)
+    }
+
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        print("APNs registration failed: \(error)")
+    }
+
+    // Show banners while the app is open too, so you can test without leaving it.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound, .list]
     }
 }
 ```

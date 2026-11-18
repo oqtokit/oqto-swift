@@ -10,7 +10,7 @@ import os
 /// makes sense to your user. Use a publishable key (`pk_…`); secret keys never belong in an app.
 public final class Oqto {
     /// The SDK version. Matches the release tag of the Swift package.
-    public static let version = "0.1.0"
+    public static let version = "0.1.1"
 
     /// The shared instance, for ``onDeviceRegistered``.
     public static let shared = Oqto()
