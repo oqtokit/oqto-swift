@@ -1,4 +1,4 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.0
 import PackageDescription
 
 let package = Package(
@@ -8,7 +8,12 @@ let package = Package(
         .library(name: "Oqto", targets: ["Oqto"])
     ],
     targets: [
-        .target(name: "Oqto"),
+        .target(
+            name: "Oqto",
+            // Apple's privacy manifest; Xcode merges it into each app's privacy report.
+            resources: [.copy("PrivacyInfo.xcprivacy")]
+        ),
         .testTarget(name: "OqtoTests", dependencies: ["Oqto"])
-    ]
+    ],
+    swiftLanguageModes: [.v6]
 )

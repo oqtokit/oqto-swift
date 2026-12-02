@@ -1,11 +1,12 @@
 # oqto for iOS
 
 The Swift SDK for [oqto](https://github.com/oqtokit): push notifications and retention for iOS apps.
-It registers your app's APNs device token with oqto, so you can send test pushes from the dashboard
-and notifications from your server.
+One call at launch registers the device, keeps its push token current and records how the app is used,
+so oqto can send the right notification at the right time and show you whether it worked.
 
-- iOS 16+, Swift 5.9+
+- iOS 16+, Xcode 16+ (Swift 6)
 - No third-party dependencies
+- Ships a privacy manifest; no tracking, no IDFA
 
 ## Install
 
@@ -15,92 +16,108 @@ In Xcode choose **File → Add Package Dependencies…**, paste
 https://github.com/oqtokit/oqto-swift
 ```
 
-choose **Up to Next Major Version** from `0.1.1`, and add the `Oqto` product to your app target.
-Then add the **Push Notifications** capability (target → Signing & Capabilities).
+choose **Up to Next Major Version** from `0.2.0`, and add the `Oqto` product to your app target.
+Then add the **Push Notifications** capability (target → **Signing & Capabilities** → **+ Capability**).
 
-## Use
+## Start
 
 ```swift
-import SwiftUI
-import UserNotifications
 import Oqto
+import SwiftUI
 
 @main
 struct MyApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    var body: some Scene { WindowGroup { ContentView() } }
-}
-
-final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    func application(
-        _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
-    ) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
-        Oqto.configure(apiKey: "pk_test_YOUR_PUBLISHABLE_KEY", baseURL: URL(string: "https://YOUR_OQTO_API")!)
-
-        // People who already allowed notifications get a fresh token on every launch, with no prompt.
-        Task {
-            let settings = await UNUserNotificationCenter.current().notificationSettings()
-            if [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) {
-                UIApplication.shared.registerForRemoteNotifications()
-            }
-        }
-        return true
+    init() {
+        Oqto.start("pk_live_…", baseURL: URL(string: "https://api.example.com")!)
     }
 
-    func application(
-        _ application: UIApplication,
-        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
-    ) {
-        Oqto.registerDeviceToken(deviceToken)
-    }
-
-    func application(
-        _ application: UIApplication,
-        didFailToRegisterForRemoteNotificationsWithError error: Error
-    ) {
-        print("APNs registration failed: \(error)")
-    }
-
-    // Show banners while the app is open too, so you can test without leaving it.
-    func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound, .list]
+    var body: some Scene {
+        WindowGroup { ContentView() }
     }
 }
 ```
 
-Ask for permission when the value is clear to the person, not on the first screen:
+In a UIKit app, call `Oqto.start` in `application(_:didFinishLaunchingWithOptions:)`. That's all the setup:
+the SDK captures the APNs device token from your app delegate by itself (no token code) and refreshes it on
+every launch.
+
+Ask for notification permission when it makes sense to the person:
 
 ```swift
-Button("Turn on notifications") {
-    Task { await Oqto.requestPermission() }
-}
+let allowed = await Oqto.requestPermission()            // shows the system prompt
+let quiet   = await Oqto.requestPermission(provisional: true) // no prompt; delivered quietly
 ```
 
-Optionally, learn the end user ID oqto assigned, to send to this person from your server:
+Then send a test push from the oqto dashboard (**Push → Send test push**).
+
+## Name your screens (SwiftUI)
 
 ```swift
-Oqto.shared.onDeviceRegistered = { registration in
-    print(registration.deviceID, registration.endUserID)
+List { … }
+    .oqtoScreen("Diary")
+```
+
+Put it on the root of each tab, each pushed destination and each sheet. Use a stable name, never user
+content. UIKit view controllers are recorded automatically, named after their class.
+
+## Optional: people and actions
+
+```swift
+Oqto.identify(user.id, traits: ["plan": "pro"])  // after login; an opaque ID, not an email
+Oqto.reset()                                       // at logout
+
+Oqto.track("meal_logged", ["calories": 420])
+Oqto.track("class_booked", entity: OqtoEntity(type: "class", id: booking.id, startsAt: booking.start))
+
+Oqto.setUserProperty("plan", "pro")
+Oqto.setMarketingConsent(true)                     // needed for promotional notifications
+
+Oqto.onNotificationOpen { route in                 // e.g. "/meals/today"
+    router.open(route)
 }
 ```
 
-The full guide, an AI integration prompt for Cursor or Claude Code, and the server API are in the
-**Docs** section of the oqto dashboard. The exact API base URL and your publishable key are there too.
+## What the SDK records automatically
+
+- Sessions (a new one after 30 minutes in the background) and time in the foreground
+- Screen views (see above)
+- Verified StoreKit 2 purchases
+- Opens of oqto notifications
+- Your push setup: permission, Push capability, APNs environment (shown on the dashboard checklist)
+- A structural snapshot: screen names and the moves between them, your app's own UI strings
+  (`Localizable.strings`), localizations, product IDs; sent when it changes, at most once a day
+
+Events are queued on the device and uploaded in batches, so the SDK works offline and never blocks your app.
+
+## Info.plist switches
+
+| Key | Default | |
+|---|---|---|
+| `OqtoAutomaticTokenCapture` | `YES` | With `NO`, call `Oqto.registerDeviceToken(_:)` from your app delegate |
+| `OqtoAutomaticScreenTracking` | `YES` | UIKit screens and unnamed SwiftUI positions; `.oqtoScreen` always works |
+| `OqtoTapCapture` | `NO` | Taps on UIKit controls (labels only) |
+| `OqtoAutomaticPurchaseTracking` | `YES` | StoreKit 2 transactions |
+| `OqtoNotificationOpenCapture` | `YES` | Notification opens; installs a delegate that shows notifications in the foreground if your app has none |
 
 ## Keys
 
-Use a **publishable** key (`pk_…`) in the app: it can only register devices and record consent.
-**Secret** keys (`sk_…`) send notifications and belong on your server, never in an app.
+Use a **publishable** key (`pk_…`) in the app: it can only register devices and report usage.
+**Secret** keys (`sk_…`) send notifications and belong on your server; the SDK refuses them.
+`baseURL` must be `https` (plain `http` only for a development server on your local network).
 
 ## Privacy
 
-The SDK sends the APNs device token, a random install ID (stored in the Keychain), the app and OS
-version, the time zone and the locale. It collects nothing else today, and it never reads IDFA.
+- The install ID is random, per app, and kept in your app's Keychain. The SDK never reads the IDFA and doesn't
+  track people across apps.
+- Personal data is dropped on the device: property keys such as `email`, `phone`, `password` or `token`, text that
+  looks like an email address, and anything typed into text fields.
+- `PrivacyInfo.xcprivacy` declares what is collected (device ID, user ID, product interaction, purchase history,
+  usage data; linked to the user, not used for tracking). Xcode merges it into your app's privacy report; reflect
+  the same in your App Store privacy answers.
+
+## Documentation
+
+Reference and articles are in the package's DocC catalog: in Xcode, **Product → Build Documentation**.
 
 ## License
 
