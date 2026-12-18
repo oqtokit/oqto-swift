@@ -1,4 +1,5 @@
 import Foundation
+import OqtoShared
 import os
 
 /// The single owner of SDK state. An actor, so the app delegate, the permission flow and

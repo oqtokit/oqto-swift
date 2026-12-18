@@ -68,6 +68,7 @@ The SDK never blocks or crashes your app: failures are logged under the `me.oqto
 ### Configuration
 
 - <doc:InfoPlistSwitches>
+- <doc:DeliveryConfirmation>
 - <doc:Troubleshooting>
 
 ### Errors and versions

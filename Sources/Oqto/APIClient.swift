@@ -1,4 +1,5 @@
 import Foundation
+import OqtoShared
 
 struct APIClient: Sendable {
     let baseURL: URL

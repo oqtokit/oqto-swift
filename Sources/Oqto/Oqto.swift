@@ -1,4 +1,5 @@
 import Foundation
+import OqtoShared
 import UIKit
 import UserNotifications
 import os
@@ -11,7 +12,7 @@ import os
 /// Secret keys (`sk_…`) never belong in an app; the SDK refuses them.
 public final class Oqto: Sendable {
     /// The SDK version. Matches the release tag of the Swift package.
-    public static let version = "0.2.0"
+    public static let version = "0.3.0"
 
     /// The shared instance, for ``onDeviceRegistered``.
     public static let shared = Oqto(env: .live)

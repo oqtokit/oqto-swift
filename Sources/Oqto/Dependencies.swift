@@ -1,15 +1,11 @@
 import Foundation
+import OqtoShared
 import Security
 import UIKit
 import UserNotifications
 
 // The SDK's outside world, behind small protocols so tests run without network,
 // Keychain or the notification center. Production uses the `Live*` types.
-
-/// Sends one HTTP request.
-protocol HTTPTransport: Sendable {
-    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
-}
 
 /// Small string values that must survive reinstalls of the same app (the anonymous install ID).
 protocol SecureStore: Sendable {
@@ -74,21 +70,6 @@ struct Environment: Sendable {
         now: { Date() },
         sleep: { try await Task.sleep(for: $0) }
     )
-}
-
-struct LiveTransport: HTTPTransport {
-    private let session: URLSession = {
-        let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 30
-        config.waitsForConnectivity = false
-        return URLSession(configuration: config)
-    }()
-
-    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw OqtoError.invalidResponse }
-        return (data, http)
-    }
 }
 
 struct KeychainStore: SecureStore {

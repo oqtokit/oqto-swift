@@ -1,4 +1,5 @@
 import Foundation
+import OqtoShared
 import Testing
 @testable import Oqto
 
@@ -67,5 +68,12 @@ struct ConfigurationTests {
 
     @Test("version is semver") func versionIsSemver() {
         #expect(Oqto.version.wholeMatch(of: /\d+\.\d+\.\d+/) != nil)
+    }
+}
+
+struct VersionTests {
+    @Test("the public version and the shared User-Agent version agree")
+    func versionsAgree() {
+        #expect(Oqto.version == sdkVersion)
     }
 }

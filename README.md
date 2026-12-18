@@ -16,7 +16,7 @@ In Xcode choose **File → Add Package Dependencies…**, paste
 https://github.com/oqtokit/oqto-swift
 ```
 
-choose **Up to Next Major Version** from `0.2.0`, and add the `Oqto` product to your app target.
+choose **Up to Next Major Version** from `0.3.0`, and add the `Oqto` product to your app target.
 Then add the **Push Notifications** capability (target → **Signing & Capabilities** → **+ Capability**).
 
 ## Start
@@ -76,6 +76,22 @@ Oqto.onNotificationOpen { route in                 // e.g. "/meals/today"
     router.open(route)
 }
 ```
+
+## Optional: confirm deliveries (Notification Service Extension)
+
+Apple accepting a push doesn't mean it reached the phone. To see real deliveries in oqto, add a
+**Notification Service Extension** target to your app (**File → New → Target…**), add the
+`OqtoNotificationService` product to that target, and make its class a subclass:
+
+```swift
+import OqtoNotificationService
+
+final class NotificationService: OqtoNotificationServiceExtension {}
+```
+
+Add `OqtoPublishableKey` (the same `pk_…` key) and `OqtoBaseURL` to the **extension's** Info.plist. The
+notification is shown unchanged. If you already have an extension, call
+`await OqtoNotificationService.confirmDelivery(of: request)` in `didReceive` before the content handler.
 
 ## What the SDK records automatically
 

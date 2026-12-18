@@ -2,6 +2,21 @@
 
 All notable changes to the oqto Swift SDK. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.3.0
+
+See which pushes actually reached the phone. Nothing changes for apps on 0.2: the new library is optional and
+only goes into a Notification Service Extension.
+
+**Upgrading from 0.2:** nothing to change. To see confirmed deliveries, add a Notification Service Extension
+target, link `OqtoNotificationService` to it (not to the app) and add `OqtoPublishableKey` and `OqtoBaseURL` to
+the extension's Info.plist.
+
+- `OqtoNotificationService`, a second library for a Notification Service Extension: subclass
+  `OqtoNotificationServiceExtension` (or call `OqtoNotificationService.confirmDelivery(of:)` from your own
+  extension) and oqto records which pushes reached the phone. Settings come from the extension's Info.plist
+  (`OqtoPublishableKey`, `OqtoBaseURL`), with the same key and URL rules as `Oqto.start`. One request per push
+  with a 10-second timeout; the notification is always shown unchanged.
+
 ## 0.2.0
 
 One call at launch now does everything: token capture, sessions, screens, purchases, notification opens and the
